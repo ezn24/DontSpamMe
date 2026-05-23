@@ -13,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -126,7 +128,7 @@ class SpamOverlayService : Service() {
                 override fun onReceive(context: Context?, intent: Intent?) {
                     if (intent?.action == TelephonyManager.ACTION_PHONE_STATE_CHANGED) {
                         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
-                        if (state == TelephonyManager.EXTRA_STATE_IDLE || state == TelephonyManager.EXTRA_STATE_OFFHOOK) {
+                        if (state == TelephonyManager.EXTRA_STATE_IDLE) {
                             dismissOverlay()
                             stopSelf()
                         }
@@ -387,23 +389,18 @@ class SpamOverlayService : Service() {
                                         color = Color(0x66FFFFFF),
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Button(
+                                    OverlayButton(
+                                        text = strings.dismiss,
                                         onClick = {
                                             dismissOverlay()
                                             stopSelf()
                                         },
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                        modifier = Modifier.height(28.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = Color(0x1AFFFFFF),
-                                            contentColor = Color.White
-                                        ),
-                                        shape = RoundedCornerShape(6.dp)
-                                    ) {
-                                        Text(strings.dismiss, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    }
+                                        backgroundColor = Color(0x1AFFFFFF),
+                                        modifier = Modifier.width(80.dp)
+                                    )
                                 } else {
-                                    Button(
+                                    OverlayButton(
+                                        text = strings.blockAndReport,
                                         onClick = {
                                             CoroutineScope(Dispatchers.IO).launch {
                                                 repository.blockRuleDao.insertRule(
@@ -417,56 +414,21 @@ class SpamOverlayService : Service() {
                                             dismissOverlay()
                                             stopSelf()
                                         },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = Color.Transparent
+                                        backgroundBrush = Brush.horizontalGradient(
+                                            colors = listOf(Color(0xFFE53935), Color(0xFFD32F2F))
                                         ),
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                                        shape = RoundedCornerShape(6.dp),
-                                        modifier = Modifier
-                                            .height(28.dp)
-                                            .weight(1f)
-                                            .background(
-                                                brush = Brush.horizontalGradient(
-                                                    colors = listOf(Color(0xFFE53935), Color(0xFFD32F2F))
-                                                ),
-                                                shape = RoundedCornerShape(6.dp)
-                                            )
-                                    ) {
-                                        Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(10.dp), tint = Color.White)
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = strings.blockAndReport,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     
-                                    Button(
+                                    OverlayButton(
+                                        text = strings.dismiss,
                                         onClick = {
                                             dismissOverlay()
                                             stopSelf()
                                         },
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                                        modifier = Modifier
-                                            .height(28.dp)
-                                            .weight(1f),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = Color(0x1AFFFFFF),
-                                            contentColor = Color.White
-                                        ),
-                                        shape = RoundedCornerShape(6.dp)
-                                    ) {
-                                        Text(
-                                            text = strings.dismiss,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                        backgroundColor = Color(0x1AFFFFFF),
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
                         }
@@ -531,3 +493,43 @@ class SpamOverlayService : Service() {
         }
     }
 }
+
+@Composable
+private fun OverlayButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    backgroundBrush: Brush? = null,
+    backgroundColor: Color? = null
+) {
+    Box(
+        modifier = modifier
+            .height(28.dp)
+            .then(
+                if (backgroundBrush != null) {
+                    Modifier.background(backgroundBrush, shape = RoundedCornerShape(6.dp))
+                } else if (backgroundColor != null) {
+                    Modifier.background(backgroundColor, shape = RoundedCornerShape(6.dp))
+                } else {
+                    Modifier
+                }
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true),
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+    }
+}
+
