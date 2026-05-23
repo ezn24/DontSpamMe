@@ -43,11 +43,15 @@ import io.github.ezn24.dontspammeau.data.CallRepository
 import io.github.ezn24.dontspammeau.ui.EnglishStrings
 import io.github.ezn24.dontspammeau.ui.TraditionalChineseStrings
 import io.github.ezn24.dontspammeau.ui.AppStrings
+import io.github.ezn24.dontspammeau.ui.localizeReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.telephony.TelephonyManager
 
 class SpamOverlayService : Service() {
 
@@ -67,6 +71,7 @@ class SpamOverlayService : Service() {
     private lateinit var repository: CallRepository
     private var lifecycleOwner: ServiceLifecycleOwner? = null
     private var dismissJob: Job? = null
+    private var phoneStateReceiver: BroadcastReceiver? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -115,6 +120,23 @@ class SpamOverlayService : Service() {
 
     private fun showOverlay(number: String, carrier: String, score: Int, reason: String, isTest: Boolean) {
         dismissOverlay() // Remove any existing view first
+
+        if (!isTest && phoneStateReceiver == null) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    if (intent?.action == TelephonyManager.ACTION_PHONE_STATE_CHANGED) {
+                        val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
+                        if (state == TelephonyManager.EXTRA_STATE_IDLE || state == TelephonyManager.EXTRA_STATE_OFFHOOK) {
+                            dismissOverlay()
+                            stopSelf()
+                        }
+                    }
+                }
+            }
+            phoneStateReceiver = receiver
+            val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+            registerReceiver(receiver, filter)
+        }
 
         val localLifecycleOwner = lifecycleOwner ?: return
         val context = applicationContext
@@ -254,7 +276,7 @@ class SpamOverlayService : Service() {
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "Close",
+                                        contentDescription = strings.close,
                                         tint = Color(0xCCFFFFFF),
                                         modifier = Modifier.size(12.dp)
                                     )
@@ -294,8 +316,9 @@ class SpamOverlayService : Service() {
                                         .background(Color(0x15FFFFFF), shape = RoundedCornerShape(4.dp))
                                         .padding(horizontal = 4.dp, vertical = 2.dp)
                                 ) {
+                                    val displayCarrier = if (carrier.isBlank() || carrier.equals("Unknown", ignoreCase = true)) strings.unknownLabel else carrier
                                     Text(
-                                        text = carrier,
+                                        text = displayCarrier,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xB3FFFFFF),
@@ -341,7 +364,7 @@ class SpamOverlayService : Service() {
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = reason,
+                                        text = strings.localizeReason(reason),
                                         fontSize = 11.sp,
                                         color = Color(0xD9FFFFFF),
                                         fontWeight = FontWeight.Medium,
@@ -354,7 +377,7 @@ class SpamOverlayService : Service() {
                             
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End,
+                                horizontalArrangement = if (isTest) Arrangement.End else Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 if (isTest) {
@@ -364,6 +387,21 @@ class SpamOverlayService : Service() {
                                         color = Color(0x66FFFFFF),
                                         modifier = Modifier.weight(1f)
                                     )
+                                    Button(
+                                        onClick = {
+                                            dismissOverlay()
+                                            stopSelf()
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                        modifier = Modifier.height(28.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0x1AFFFFFF),
+                                            contentColor = Color.White
+                                        ),
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(strings.dismiss, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 } else {
                                     Button(
                                         onClick = {
@@ -382,10 +420,11 @@ class SpamOverlayService : Service() {
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = Color.Transparent
                                         ),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
                                         shape = RoundedCornerShape(6.dp),
                                         modifier = Modifier
                                             .height(28.dp)
+                                            .weight(1f)
                                             .background(
                                                 brush = Brush.horizontalGradient(
                                                     colors = listOf(Color(0xFFE53935), Color(0xFFD32F2F))
@@ -395,26 +434,39 @@ class SpamOverlayService : Service() {
                                     ) {
                                         Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(10.dp), tint = Color.White)
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text(strings.blockAndReport, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(
+                                            text = strings.blockAndReport,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
-                                }
-                                
-                                Spacer(modifier = Modifier.width(6.dp))
-                                
-                                Button(
-                                    onClick = {
-                                        dismissOverlay()
-                                        stopSelf()
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                    modifier = Modifier.height(28.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0x1AFFFFFF),
-                                        contentColor = Color.White
-                                    ),
-                                    shape = RoundedCornerShape(6.dp)
-                                ) {
-                                    Text(strings.dismiss, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    
+                                    Button(
+                                        onClick = {
+                                            dismissOverlay()
+                                            stopSelf()
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                                        modifier = Modifier
+                                            .height(28.dp)
+                                            .weight(1f),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0x1AFFFFFF),
+                                            contentColor = Color.White
+                                        ),
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(
+                                            text = strings.dismiss,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -433,6 +485,14 @@ class SpamOverlayService : Service() {
 
     private fun dismissOverlay() {
         dismissJob?.cancel()
+        phoneStateReceiver?.let {
+            try {
+                unregisterReceiver(it)
+            } catch (e: Exception) {
+                // Ignore
+            }
+            phoneStateReceiver = null
+        }
         composeView?.let { view ->
             try {
                 windowManager?.removeView(view)

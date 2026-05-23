@@ -211,6 +211,8 @@ data class AppStrings(
     val labelBlockedFromCallHistory: String,
     val labelAllowedFromCallHistory: String,
     val labelRestoredFromCallLogs: String,
+    val unknownLabel: String,
+    val reasonPotentialSpam: String,
 )
 
 val EnglishStrings = AppStrings(
@@ -224,9 +226,9 @@ val EnglishStrings = AppStrings(
     confirm = "Confirm",
     grantPermission = "Grant Permission",
 
-    dashboardTitle = "DontSpamMe",
+    dashboardTitle = "Don't Spam Me Au",
     setDefaultScreeningApp = "Set as Default Call Screening App",
-    setDefaultScreeningAppDesc = "Allow DontSpamMe to screen and filter incoming calls automatically.",
+    setDefaultScreeningAppDesc = "Allow Don't Spam Me Au to screen and filter incoming calls automatically.",
     setDefaultBtn = "Set as Default",
     activeScreeningTitle = "Active Screening",
     shieldActive = "PROTECTION ACTIVE",
@@ -415,10 +417,12 @@ val EnglishStrings = AppStrings(
     labelBlockedFromCallHistory = "Blocked from call history",
     labelAllowedFromCallHistory = "Allowed from call history",
     labelRestoredFromCallLogs = "Restored from call logs",
+    unknownLabel = "Unknown",
+    reasonPotentialSpam = "Potential Spam",
 )
 
 val TraditionalChineseStrings = AppStrings(
-    appName = "Don't Spam Me Au",
+    appName = "不要騷擾我 AU",
     close = "關閉",
     cancel = "取消",
     save = "儲存",
@@ -428,9 +432,9 @@ val TraditionalChineseStrings = AppStrings(
     confirm = "確認",
     grantPermission = "授予權限",
 
-    dashboardTitle = "DontSpamMe",
+    dashboardTitle = "不要騷擾我 AU",
     setDefaultScreeningApp = "設定為預設來電過濾應用程式",
-    setDefaultScreeningAppDesc = "允許 DontSpamMe 自動過濾及篩選來電。",
+    setDefaultScreeningAppDesc = "允許 不要騷擾我 AU 自動過濾及篩選來電。",
     setDefaultBtn = "設為預設",
     activeScreeningTitle = "主動過濾",
     shieldActive = "防護已啟動",
@@ -619,6 +623,8 @@ val TraditionalChineseStrings = AppStrings(
     labelBlockedFromCallHistory = "通話記錄封鎖",
     labelAllowedFromCallHistory = "通話記錄允許",
     labelRestoredFromCallLogs = "從通話記錄恢復",
+    unknownLabel = "未知",
+    reasonPotentialSpam = "潛在垃圾來電",
 )
 
 /**
@@ -640,6 +646,8 @@ fun AppStrings.localizeReason(reason: String): String {
             "Allowed (Clean/Safe)" -> return this.reasonAllowedSafe
             "Reported as aggressive telemarketing / Robo-call" -> return this.testSpamReason
             "Community reported spam / Robo-call" -> return this.reasonCommunitySpam
+            "Potential Spam" -> return this.reasonPotentialSpam
+            "Unknown" -> return this.unknownLabel
         }
         return trimmed
     }
@@ -654,6 +662,8 @@ fun AppStrings.localizeReason(reason: String): String {
         "Allowed (Clean/Safe)" -> return this.reasonAllowedSafe
         "Reported as aggressive telemarketing / Robo-call" -> return this.testSpamReason
         "Community reported spam / Robo-call" -> return this.reasonCommunitySpam
+        "Potential Spam" -> return this.reasonPotentialSpam
+        "Unknown" -> return this.unknownLabel
         "Not flagged by any active API" -> return "未被任何啟用的 API 標記"
     }
     
